@@ -1,0 +1,21 @@
+Metadata-Version: 2.4
+Name: agartala_h3_access
+Version: 0.1.0
+Summary: H3 hexagonal spatial accessibility and walkability analysis for Agartala
+Author: Arkadeep Baidya
+Requires-Python: >=3.10
+Requires-Dist: geopandas>=1.0.0
+Requires-Dist: shapely>=2.0.0
+Requires-Dist: pyproj>=3.6.0
+Requires-Dist: osmnx>=2.0.0
+Requires-Dist: networkx>=3.2.0
+Requires-Dist: duckdb>=1.1.0
+Requires-Dist: pyarrow>=17.0.0
+Requires-Dist: h3>=4.0.0
+Requires-Dist: scikit-learn>=1.5.0
+Requires-Dist: pandas>=2.2.0
+Requires-Dist: numpy>=2.0.0
+Dynamic: author
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary
