@@ -1,0 +1,47 @@
+# Virtual Environments
+.h3venv/
+
+# Python Bytecode & Packaging Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Jupyter Notebook Checkpoints & Cache
+notebooks/cache/
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# DuckDB Databases & Write-Ahead Logs
+*.duckdb
+*.duckdb.wal
+data/*.duckdb
+data/*.duckdb.wal
+
+# Geospatial Raw, Processed & Exported HTML Map Artifacts
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.parquet
+*.geojson
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.html
+
+# Environment Variables & Local Secrets
+.env
+.env.*
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
