@@ -14,7 +14,6 @@ AgartalaGrid-GIS/
 │   ├── spatial_db.py            # DuckDB spatial joins & GeoParquet I/O
 │   └── routing.py               # OSMnx / NetworkX walk times, isochrones & scoring
 ├── data/
-│   ├── raw/                     # Cached OSM GraphML (.graphml) & raw extracts
 │   └── processed/               # Clean GeoParquet layers & final scored H3 grid
 ├── notebooks/
 │   ├── 01_extract_agartala_osm.ipynb
