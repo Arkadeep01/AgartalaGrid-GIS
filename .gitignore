@@ -22,11 +22,8 @@ data/*.duckdb
 data/*.duckdb.wal
 
 # Geospatial Raw, Processed & Exported HTML Map Artifacts
-data/raw/*
-data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-*.parquet
 *.geojson
 *.gpkg
 *.shp
