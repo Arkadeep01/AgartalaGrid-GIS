@@ -1,0 +1,6 @@
+{
+  "name": "AgartalaGrid-GIS",
+  "description": "Pedestrian livability and H3 Resolution-9 walking reachability dashboard for Agartala, Tripura.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

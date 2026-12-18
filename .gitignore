@@ -1,5 +1,9 @@
 # Virtual Environments
 .h3venv/
+venv/
+.venv/
+env/
+ENV/
 
 # Python Bytecode & Packaging Artifacts
 __pycache__/
@@ -9,6 +13,10 @@ __pycache__/
 dist/
 build/
 .eggs/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
 
 # Jupyter Notebook Checkpoints & Cache
 notebooks/cache/
@@ -32,6 +40,7 @@ data/*.duckdb.wal
 *.prj
 *.cpg
 *.html
+data/processed/*.graphml
 
 # Environment Variables & Local Secrets
 .env
