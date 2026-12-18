@@ -41,6 +41,12 @@ data/*.duckdb.wal
 *.cpg
 *.html
 data/processed/*.graphml
+# Boundary source file is version-controlled (traced from AMC ward map).
+!data/raw/agartala_boundary.geojson
+# Validation/scratch artifacts (not committed)
+data/raw/boundary_preview.png
+cache/
+.renderignore
 
 # Environment Variables & Local Secrets
 .env

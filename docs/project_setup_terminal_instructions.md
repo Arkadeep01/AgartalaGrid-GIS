@@ -1,229 +1,62 @@
-# Project Setup & Run Instructions (`AgartalaGrid-GIS` / `Agartala-H3-Access`)
+﻿# Project Setup & Run Instructions - FastAPI Backend + React Frontend
 
-This guide walks through setting up the virtual environment, structuring `src/`, installing dependencies (including editable package registration via `-e .`), generating `.egg-info`, and running the notebooks and Streamlit dashboard across **PowerShell**, **Command Prompt (CMD)**, and **Bash**.
+This guide covers running the Python FastAPI backend and the React MapLibre frontend for AgartalaGrid-GIS.
 
----
+## Architecture
 
-## 1. Expected Project Structure
+- **Backend:** FastAPI (`src/api.py`), served by uvicorn on port 8000
+- **Frontend:** React 19 + Vite + MapLibre GL, served on port 3000
+- **Data:** GeoParquet outputs in `data/processed/` from `notebooks/`
 
-```text
-AgartalaGrid-GIS/
-├── src/
-│   ├── __init__.py
-│   ├── crs_h3.py                # H3 Res 9 grid & EPSG:4326 / EPSG:32646 helpers
-│   ├── spatial_db.py            # DuckDB spatial joins & GeoParquet I/O
-│   └── routing.py               # OSMnx / NetworkX walk times, isochrones & scoring
-├── data/
-│   └── processed/               # Clean GeoParquet layers & final scored H3 grid
-├── notebooks/
-│   ├── 01_extract_agartala_osm.ipynb
-│   ├── 02_duckdb_h3_pipeline.ipynb
-│   └── 03_network_routing_and_scoring.ipynb
-├── app.py                       # Interactive Streamlit + PyDeck/Folium dashboard
-├── setup.py                     # Package configuration for src/ modules
-├── requirements.txt             # Dependencies + editable install (-e .)
-├── .gitignore
-├── instructions.md
-└── README.md
-```
+## 1. Backend Setup
 
----
+Create/activate `.h3venv` and install API dependencies:
 
-## 2. Create & Activate the Virtual Environment
-
-Run these commands from the project root (`D:\AgartalaGrid-GIS`):
-
-### PowerShell
 ```powershell
+# From D:\AgartalaGrid-GIS
 python -m venv .h3venv
 .\.h3venv\Scripts\Activate.ps1
+.h3venv\Scripts\python.exe -m pip install -r requirements-api.txt
 ```
 
-### Command Prompt (CMD)
-```cmd
-python -m venv .h3venv
-.h3venv\Scripts\activate.bat
-```
+## 2. Data Pipeline (run notebooks first)
 
-### Bash (Git Bash / WSL / Linux / macOS)
-```bash
-python -m venv .h3venv
-# On Windows Git Bash:
-source .h3venv/Scripts/activate
-# On Linux / macOS:
-# source .h3venv/bin/activate
-```
+Before running notebooks, place the boundary source at `data/raw/agartala_boundary.geojson` (Polygon/MultiPolygon, EPSG:4326, traced from the AMC ward map). Notebook 01 reads this file and raises `FileNotFoundError` if missing — there is **no hull or bbox fallback**.
 
----
+Run notebooks in order to produce parquet outputs:
 
-## 3. Create Folders & Starter Files (If Starting Fresh)
 
-### PowerShell
+1. `notebooks/01_extract_agartala_osm.ipynb` - boundary, amenities, walk graph
+2. `notebooks/02_duckdb_h3_pipeline.ipynb` - H3 grid + amenity counts
+3. `notebooks/03_network_routing_and_scoring.ipynb` - network scoring -> `h3_walk_accessibility_res9.parquet`
+
+## 3. Run Backend
+
 ```powershell
-New-Item -ItemType Directory -Force -Path .\src, .\data\raw, .\data\processed, .\notebooks
-New-Item -ItemType File -Force -Path .\src\__init__.py, .\src\crs_h3.py, .\src\spatial_db.py, .\src\routing.py
+.h3venv\Scripts\python.exe -m uvicorn src.api:app --port 8000
 ```
 
-### Command Prompt (CMD)
-```cmd
-mkdir src data\raw data\processed notebooks
-type nul > src\__init__.py
-type nul > src\crs_h3.py
-type nul > src\spatial_db.py
-type nul > src\routing.py
-```
+Verify:
+- `http://localhost:8000/live` -> `{"status":"alive"}`
+- `http://localhost:8000/health` -> readiness with row counts
+- `http://localhost:8000/api/h3_blocks` -> scored blocks JSON
 
-### Bash
-```bash
-mkdir -p src data/raw data/processed notebooks
-touch src/__init__.py src/crs_h3.py src/spatial_db.py src/routing.py
-```
+## 4. Run Frontend
 
----
+From the frontend directory:
 
-## 4. Verify `setup.py` and `requirements.txt`
-
-Since your module files sit directly inside `src/`, ensure `setup.py` exposes them via `py_modules`:
-
-```python
-from setuptools import find_packages, setup
-
-setup(
-    name="agartala_h3_access",
-    version="0.1.0",
-    description="H3 hexagonal spatial accessibility and walkability analysis for Agartala",
-    author="Arkadeep Baidya",
-    packages=find_packages(),
-    python_requires=">=3.10",
-    install_requires=[
-        "geopandas>=1.0.0",
-        "shapely>=2.0.0",
-        "pyproj>=3.6.0",
-        "osmnx>=2.0.0",
-        "networkx>=3.2.0",
-        "duckdb>=1.1.0",
-        "pyarrow>=17.0.0",
-        "h3>=4.0.0",
-        "scikit-learn>=1.5.0",
-        "pandas>=2.2.0",
-        "numpy>=2.0.0",
-    ],
-)
-```
-
-And end `requirements.txt` with `-e .`:
-
-```text
-geopandas>=1.0.0
-shapely>=2.0.0
-pyproj>=3.6.0
-osmnx>=2.0.0
-networkx>=3.2.0
-duckdb>=1.1.0
-pyarrow>=17.0.0
-h3>=4.0.0
-scikit-learn>=1.5.0
-pandas>=2.2.0
-numpy>=2.0.0
-streamlit>=1.38.0
-pydeck>=0.9.0
-folium>=0.17.0
-streamlit-folium>=0.22.0
-
--e .
-```
-
----
-
-## 5. Install Dependencies & Generate `.egg-info`
-
-With `(.h3venv)` active in the project root:
-
-### PowerShell
 ```powershell
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python setup.py egg_info
+npm install --legacy-peer-deps
+npm run dev      # http://localhost:3000
 ```
 
-### Command Prompt (CMD)
-```cmd
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python setup.py egg_info
-```
+Vite proxies `/api`, `/live`, `/health` to `http://localhost:8000`.
 
-### Bash
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python setup.py egg_info
-```
+## 5. Environment Variables
 
-*(Optional)* If you also want a standalone `.egg` archive generated in the project root:
-
-### PowerShell / CMD / Bash
-```bash
-python setup.py bdist_egg --dist-dir .
-```
-
----
-
-## 6. Verify Installation & `.egg-info`
-
-### PowerShell
-```powershell
-Get-ChildItem -Recurse -Filter "*.egg-info"
-pip show agartala_h3_access
-python -c "import crs_h3, spatial_db, routing; print('Modules imported successfully!')"
-```
-
-### Command Prompt (CMD)
-```cmd
-dir /s /b *.egg-info
-pip show agartala_h3_access
-python -c "import crs_h3, spatial_db, routing; print('Modules imported successfully!')"
-```
-
-### Bash
-```bash
-ls -la *.egg-info src/*.egg-info 2>/dev/null
-pip show agartala_h3_access
-python -c "import crs_h3, spatial_db, routing; print('Modules imported successfully!')"
-```
-
----
-
-## 7. Run the Data Pipeline & Streamlit Dashboard
-
-### Step A: Launch Jupyter to run notebooks (`01` → `02` → `03`)
-Run in **PowerShell / CMD / Bash**:
-```bash
-jupyter lab
-```
-*(Or open `notebooks/01_extract_agartala_osm.ipynb`, `02_duckdb_h3_pipeline.ipynb`, and `03_network_routing_and_scoring.ipynb` directly in VS Code using the `.h3venv` kernel.)*
-
-### Step B: Start the Streamlit App
-Run in **PowerShell / CMD / Bash**:
-```bash
-streamlit run app.py
-```
-
----
-
-## 8. Recommended `.gitignore` Entries
-
-Ensure build and environment artifacts are not committed to Git:
-
-```gitignore
-.h3venv/
-.venv/
-__pycache__/
-*.py[cod]
-.ipynb_checkpoints/
-build/
-dist/
-*.egg
-*.egg-info/
-data/raw/*.graphml
-```
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `ALLOWED_ORIGINS` | `http://localhost:3000` | CORS origins for the FastAPI backend |
+| `ALLOWED_ORIGIN_REGEX` | (unset) | Optional regex for CORS origins (e.g. Vercel preview URLs) |
+| `DATA_DIR` | `./data/processed` (relative to `src/api.py`) | Directory containing parquet outputs |
+| `VITE_API_BASE_URL` | `` (same-origin) | Frontend API base URL (build-time; set in Vercel project settings) |
