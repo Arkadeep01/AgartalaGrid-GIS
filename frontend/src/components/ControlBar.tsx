@@ -113,7 +113,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
       <div className="pt-3 border-t border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Max Walk Distance */}
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between text-xs min-h-[20px]">
             <label htmlFor="max-walk-slider" className="font-medium text-[#0F172A]">
               Max Walk (<span className="font-mono">max_walk_m</span>)
             </label>
@@ -129,13 +129,14 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             step={50}
             value={params.maxWalkM}
             onChange={(e) => onParamsChange({ maxWalkM: Number(e.target.value) })}
-            className="civic-slider w-full"
+            className="range-fill w-full"
+            style={{ "--fill": `${((params.maxWalkM - 400) / (2400 - 400)) * 100}%` } as React.CSSProperties}
           />
         </div>
 
         {/* Walking Speed */}
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between text-xs min-h-[20px]">
             <label htmlFor="walk-speed-slider" className="font-medium text-[#0F172A]">
               Speed (<span className="font-mono">walk_speed_mps</span>)
             </label>
@@ -151,13 +152,14 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             step={0.01}
             value={params.walkSpeedMps}
             onChange={(e) => onParamsChange({ walkSpeedMps: Number(e.target.value) })}
-            className="civic-slider w-full"
+            className="range-fill w-full"
+            style={{ "--fill": `${((params.walkSpeedMps - 0.8) / (2.0 - 0.8)) * 100}%` } as React.CSSProperties}
           />
         </div>
 
         {/* High-Access Score Cutoff */}
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between text-xs min-h-[20px]">
             <label htmlFor="high-cutoff-slider" className="font-medium text-[#0F172A]">
               High-Access Cutoff
             </label>
@@ -173,13 +175,14 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             step={5}
             value={params.highAccessCutoff}
             onChange={(e) => onParamsChange({ highAccessCutoff: Number(e.target.value) })}
-            className="civic-slider w-full"
+            className="range-fill w-full"
+            style={{ "--fill": `${((params.highAccessCutoff - 30) / (85 - 30)) * 100}%` } as React.CSSProperties}
           />
         </div>
 
         {/* Centroid Snap Warning / Filter */}
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs gap-2">
+          <div className="flex items-center justify-between text-xs gap-2 min-h-[20px]">
             <label htmlFor="snap-warning-slider" className="font-medium text-[#0F172A] truncate">
               Snap Limit (<span className="font-mono">centroid_snap_m</span>)
             </label>
@@ -214,7 +217,8 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             step={5}
             value={params.snapWarningM}
             onChange={(e) => onParamsChange({ snapWarningM: Number(e.target.value) })}
-            className="civic-slider w-full"
+            className="range-fill w-full"
+            style={{ "--fill": `${((params.snapWarningM - 40) / (180 - 40)) * 100}%` } as React.CSSProperties}
           />
         </div>
       </div>

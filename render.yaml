@@ -1,0 +1,15 @@
+﻿services:
+  - type: web
+    name: agartalagrid-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-api.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: ALLOWED_ORIGINS
+        value: http://localhost:3000,https://your-vercel-app.vercel.app
+      - key: DATA_DIR
+        value: data/processed
