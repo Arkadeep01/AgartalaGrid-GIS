@@ -29,7 +29,9 @@ export interface H3BlockBase {
   h3_res: 9;
   centroid: [number, number]; // [lng, lat] EPSG:4326
   boundary: Array<[number, number]>; // [[lng, lat], ...] EPSG:4326
-  locality: string;
+  locality: string | null;
+  localityDistM: number | null;
+  zone: string | null;
   centroid_snap_m: number;
   // Sorted ascending pedestrian network distances (m) to amenities in each category
   networkDistancesM: Record<AmenityCategory, number[]>;
@@ -127,6 +129,9 @@ export interface ApiH3Block {
   parks_walk_min: number | null;
   parks_access_score: number | null;
   nearest_name: Record<string, string | null> | null;
+  locality: string | null;
+  locality_dist_m: number | null;
+  zone: string | null;
 }
 
 // ---------- API -> domain adapters ----------
@@ -162,7 +167,9 @@ export function adaptH3Block(api: ApiH3Block): H3BlockBase {
       api.centroid_lat ?? 0,
     ],
     boundary: [],
-    locality: '',
+    locality: api.locality ?? null,
+    localityDistM: api.locality_dist_m ?? null,
+    zone: api.zone ?? null,
     centroid_snap_m: api.centroid_snap_m ?? 0,
     networkDistancesM: {
       transit: api.transit_walk_m !== null ? [api.transit_walk_m] : [],

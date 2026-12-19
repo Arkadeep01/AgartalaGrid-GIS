@@ -61,7 +61,9 @@ async function fetchJsonWithRetry<T>(path: string, attempts = 3): Promise<T> {
 }
 
 export async function fetchBoundary(): Promise<ApiBoundary> {
-  return fetchJsonWithRetry<ApiBoundary>('/api/boundary');
+  // Cache-bust the boundary request so a freshly regenerated parquet
+  // (new boundary polygon) is not served stale from the browser/HTTP cache.
+  return fetchJsonWithRetry<ApiBoundary>(`/api/boundary?t=${Date.now()}`);
 }
 
 export async function fetchAmenities(category?: string): Promise<ApiFeature[]> {

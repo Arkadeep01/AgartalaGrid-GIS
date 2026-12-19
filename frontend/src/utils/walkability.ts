@@ -246,6 +246,18 @@ export function getMetricLabel(metric: MetricKey): string {
 }
 
 /**
+ * Area label for a block: "<locality>" when within 500 m,
+ * "Near <locality>" when farther, "Unnamed area" when unknown.
+ */
+export function getAreaLabel(block: Pick<H3BlockEvaluated, 'locality' | 'localityDistM'>): string {
+  if (!block.locality) return 'Unnamed area';
+  if (block.localityDistM !== null && block.localityDistM > 500) {
+    return `Near ${block.locality}`;
+  }
+  return block.locality;
+}
+
+/**
  * Civic orange-to-amber/neutral choropleth ramp.
  * For score metrics (0-100): high = #EA580C / #F97316, low = #F1F5F9 / #FED7AA.
  * For walk_min metrics (lower is better): fast walk = #EA580C, slow walk = #FED7AA, null/unreachable = #E2E8F0.

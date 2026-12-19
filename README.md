@@ -49,3 +49,7 @@ The Agartala Municipal Corporation boundary is read from `data/raw/agartala_boun
 - Notebook 01 reads this file and raises `FileNotFoundError` if it is missing — there is **no hull or bbox fallback**.
 - To replace it with the official AMC ward shapefile: dissolve the wards into one geometry, save as `data/raw/agartala_boundary.geojson`, then re-run notebooks 01, 02 and 03 in order.
 
+### Place names
+
+Block area names come from OSM place nodes (suburb, neighbourhood, quarter, village, hamlet, locality, town) fetched via Overpass and saved to `data/processed/localities.csv` by `scripts/fetch_places.py`. Each block is labelled with the nearest place within 1.5 km (approximate, not official wards). To regenerate: run `python scripts/fetch_places.py`. To edit names manually, modify `data/processed/localities.csv` (columns: name, place, lat, lon) and restart the backend.
+

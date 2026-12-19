@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Copy } from 'lucide-react';
 import type { AmenityCategory, H3BlockEvaluated } from '../types/gis';
-import { formatDistanceM, formatScore, formatWalkMin } from '../utils/walkability';
+import { formatDistanceM, formatScore, formatWalkMin, getAreaLabel } from '../utils/walkability';
 
 interface BlockInspectorCardProps {
   blocks: H3BlockEvaluated[];
@@ -39,7 +39,9 @@ export const BlockInspectorCard: React.FC<BlockInspectorCardProps> = ({
   const sortedBlocks = useMemo(
     () =>
       [...blocks].sort(
-        (a, b) => a.locality.localeCompare(b.locality) || a.h3_index.localeCompare(b.h3_index)
+        (a, b) =>
+          (a.locality ?? '').localeCompare(b.locality ?? '') ||
+          a.h3_index.localeCompare(b.h3_index)
       ),
     [blocks]
   );
@@ -98,20 +100,24 @@ export const BlockInspectorCard: React.FC<BlockInspectorCardProps> = ({
           onChange={(e) => onSelectBlock(e.target.value)}
           className="w-full h-8 px-2.5 rounded-lg border border-[#E2E8F0] bg-[#FFF8F3] text-xs font-mono text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#F97316] cursor-pointer"
         >
-          {sortedBlocks.map((b) => (
-            <option key={b.h3_index} value={b.h3_index}>
-              {b.locality} · {b.h3_index}
-            </option>
-          ))}
+          {sortedBlocks.map((b) => {
+            const label = getAreaLabel(b);
+            const shortIdx = b.h3_index.slice(0, 7);
+            return (
+              <option key={b.h3_index} value={b.h3_index}>
+                {label} · {shortIdx}
+              </option>
+            );
+          })}
         </select>
       </div>
 
-      {/* Selected H3 Index & Resolution */}
+      {/* Selected Area Label & Resolution */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-[#64748B]">h3_index</span>
+          <span className="text-[11px] font-medium text-[#64748B]">h3_res</span>
           <span className="text-[11px] font-mono text-[#475569]">
-            h3_res: <strong className="text-[#0F172A]">{selectedBlock.h3_res}</strong>
+            <strong className="text-[#0F172A]">{selectedBlock.h3_res}</strong>
           </span>
         </div>
 
@@ -120,7 +126,7 @@ export const BlockInspectorCard: React.FC<BlockInspectorCardProps> = ({
             className="font-mono text-sm font-semibold text-[#0F172A] tracking-tight"
             data-testid="inspector-h3-index"
           >
-            {selectedBlock.h3_index}
+            {getAreaLabel(selectedBlock)}
           </span>
           <button
             type="button"
@@ -143,8 +149,14 @@ export const BlockInspectorCard: React.FC<BlockInspectorCardProps> = ({
         </div>
 
         <p className="text-xs text-[#475569] tabular-nums">
-          {selectedBlock.locality} · {selectedBlock.centroid[1].toFixed(4)}° N,{' '}
-          {selectedBlock.centroid[0].toFixed(4)}° E
+          {[
+            selectedBlock.zone,
+            selectedBlock.h3_index,
+            `${selectedBlock.centroid[1].toFixed(4)}° N`,
+            `${selectedBlock.centroid[0].toFixed(4)}° E`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </div>
 

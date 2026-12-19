@@ -2,7 +2,7 @@
 import { cellToBoundary } from 'h3-js';
 import { Map, MapControls, MapPopup, useMap } from '@/components/ui/map';
 import type { AmenityCategory, H3BlockEvaluated, LayerKey, MetricKey } from '../types/gis';
-import { getChoroplethFill, getMetricLabel, getMetricValue, isTimeMetric } from '../utils/walkability';
+import { getChoroplethFill, getMetricLabel, getMetricValue, isTimeMetric, getAreaLabel, formatScore } from '../utils/walkability';
 import { fetchBoundary, fetchAmenities } from '../services/api';
 import type { ApiBoundary } from '../types/gis';
 
@@ -31,6 +31,8 @@ function Layers({ blocks, selectedMetric, maxWalkM, walkSpeedMps, selectedBlockI
   const { map, isLoaded } = useMap();
   const [amenityGeo, setAmenityGeo] = useState<Record<string, any>>({});
   const [popup, setPopup] = useState<{lng:number; lat:number; name:string; type:string} | null>(null);
+  const [hoverBlock, setHoverBlock] = useState<{h3_index:string; name:string; score:number; lat:number; lng:number} | null>(null);
+  const [hoverPos, setHoverPos] = useState<{x:number; y:number} | null>(null);
   const maxWalkMin = maxWalkM / Math.max(0.3, walkSpeedMps) / 60;
 
   useEffect(() => {
@@ -68,8 +70,32 @@ function Layers({ blocks, selectedMetric, maxWalkM, walkSpeedMps, selectedBlockI
       map.addLayer({ id:'h3-fill', type:'fill', source:'h3-hex', paint:{ 'fill-color':['get','fill'] as any, 'fill-opacity':0.55 } });
       map.addLayer({ id:'h3-outline', type:'line', source:'h3-hex', paint:{ 'line-color':'#FFFFFF', 'line-width':1, 'line-opacity':0.88 } });
       map.on('click', 'h3-fill', (e:any) => { const id = e.features?.[0]?.properties?.h3_index; if (id) onSelectBlock(String(id)); });
-      map.on('mouseenter', 'h3-fill', () => { (map.getCanvas() as HTMLCanvasElement).style.cursor = 'pointer'; });
-      map.on('mouseleave', 'h3-fill', () => { (map.getCanvas() as HTMLCanvasElement).style.cursor = ''; });
+      map.on('mouseenter', 'h3-fill', (e:any) => {
+        const f = e.features?.[0];
+        const id = f?.properties?.h3_index;
+        const b = blocks.find((blk) => blk.h3_index === id);
+        if (b && e.lngLat) {
+          setHoverBlock({
+            h3_index: id,
+            name: getAreaLabel(b),
+            score: b.walkability_score,
+            lat: e.lngLat.lat,
+            lng: e.lngLat.lng,
+          });
+        }
+        (map.getCanvas() as HTMLCanvasElement).style.cursor = 'pointer';
+      });
+      map.on('mousemove', 'h3-fill', (e:any) => {
+        if (hoverBlock && e.lngLat && map) {
+          const p = map.project(e.lngLat);
+          setHoverPos({ x: p.x, y: p.y });
+          setHoverBlock((prev) => prev && { ...prev, lat: e.lngLat.lat, lng: e.lngLat.lng });
+        }
+      });
+      map.on('mouseleave', 'h3-fill', () => {
+        setHoverBlock(null);
+        (map.getCanvas() as HTMLCanvasElement).style.cursor = '';
+      });
     } else {
       (map.getSource('h3-hex') as any).setData(data);
     }
@@ -78,9 +104,12 @@ function Layers({ blocks, selectedMetric, maxWalkM, walkSpeedMps, selectedBlockI
       map.setPaintProperty('h3-outline', 'line-width', ['case',['==',['get','h3_index'], selectedBlockId], 3, ['==',['get','exceeds'], true], 1.15, 1] as any);
     }
     if (!map.getLayer('boundary-line')) {
-      map.addLayer({ id: 'boundary-line', type: 'line', source: 'boundary', paint: { 'line-color': '#0F172A', 'line-width': 2 } });
+      map.addLayer({ id: 'boundary-line', type: 'line', source: 'boundary', paint: { 'line-color': '#0F172A', 'line-width': 1.2 } });
     }
-  }, [map, isLoaded, blocks, selectedMetric, maxWalkMin, selectedBlockId, hideHighSnapBlocks, onSelectBlock]);
+    if (map.getLayer('boundary-line')) {
+      map.setLayoutProperty('boundary-line', 'visibility', layers?.agartala_boundary ? 'visible' : 'none');
+    }
+  }, [map, isLoaded, blocks, selectedMetric, maxWalkMin, selectedBlockId, hideHighSnapBlocks, onSelectBlock, layers]);
 
   useEffect(() => {
     if (!map || !isLoaded) return;
@@ -107,11 +136,28 @@ function Layers({ blocks, selectedMetric, maxWalkM, walkSpeedMps, selectedBlockI
     }
   }, [map, isLoaded, layers, amenityGeo]);
 
-  return popup ? (
-    <MapPopup longitude={popup.lng} latitude={popup.lat} onClose={() => setPopup(null)} closeButton>
-      <div className="text-xs text-[#0F172A]"><div className="font-semibold">{popup.name}</div><div className="text-[#64748B]">Type: {popup.type}</div></div>
-    </MapPopup>
-  ) : null;
+  return (
+    <>
+      {popup ? (
+        <MapPopup longitude={popup.lng} latitude={popup.lat} onClose={() => setPopup(null)} closeButton>
+          <div className="text-xs text-[#0F172A]"><div className="font-semibold">{popup.name}</div><div className="text-[#64748B]">Type: {popup.type}</div></div>
+        </MapPopup>
+      ) : null}
+      {hoverBlock && hoverPos ? (
+        <div
+          className="pointer-events-none absolute bg-white border border-[#E2E8F0] rounded px-2 py-1 text-xs shadow-lg z-50"
+          style={{
+            left: hoverPos.x + 10,
+            top: hoverPos.y - 28,
+            minWidth: '120px',
+          }}
+        >
+          <div className="font-semibold text-[#0F172A]">{hoverBlock.name}</div>
+          <div className="text-[#64748B]">{formatScore(hoverBlock.score)} / 100</div>
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 export const MapLibreMap = ({ blocks, selectedBlockId, onSelectBlock, selectedMetric, layers, maxWalkM, walkSpeedMps, snapWarningM, hideHighSnapBlocks }: Props) => {
@@ -119,6 +165,9 @@ export const MapLibreMap = ({ blocks, selectedBlockId, onSelectBlock, selectedMe
   const maxWalkMin = maxWalkM / Math.max(0.3, walkSpeedMps) / 60;
   const timeMode = isTimeMetric(selectedMetric);
   useEffect(() => { fetchBoundary().then(setBoundary).catch(() => {}); }, []);
+
+  const boundaryName = boundary?.features?.[0]?.properties?.name as string | undefined;
+  const boundaryArea = boundary?.features?.[0]?.properties?.area_km2 as number | undefined;
 
   return (
     <div className="relative w-full h-[420px] sm:h-[490px] lg:h-[545px] bg-[#FFFDFB] border border-[#E2E8F0] rounded-xl overflow-hidden select-none" data-testid="agartala-map-container">
@@ -128,8 +177,22 @@ export const MapLibreMap = ({ blocks, selectedBlockId, onSelectBlock, selectedMe
       </Map>
 
       <div className="pointer-events-none absolute top-3 left-3 bg-white/95 backdrop-blur-xs border border-[#E2E8F0] rounded-lg px-3 py-1.5">
-        <p className="text-[11px] font-mono text-[#64748B]">EPSG:4326 Agartala AMC</p>
-        <p className="text-xs font-semibold text-[#0F172A]">{getMetricLabel(selectedMetric)}</p>
+        {boundaryName ? (
+          <>
+            <p className="text-[11px] font-mono text-[#64748B]">{boundaryName}</p>
+            <p className="text-xs font-semibold text-[#0F172A]">{getMetricLabel(selectedMetric)}</p>
+            {boundaryArea !== undefined && (
+              <p className="text-[10px] text-[#475569] mt-0.5 leading-snug">
+                {boundaryArea} km² · digitized from AMC ward map (published area ≈ 76 km²)
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="text-[11px] font-mono text-[#64748B]">EPSG:4326 boundary</p>
+            <p className="text-xs font-semibold text-[#0F172A]">{getMetricLabel(selectedMetric)}</p>
+          </>
+        )}
       </div>
 
       <div className="pointer-events-none absolute bottom-3 left-3 bg-white/95 border border-[#E2E8F0] rounded-lg px-3 py-2 space-y-1.5 max-w-[280px]">
