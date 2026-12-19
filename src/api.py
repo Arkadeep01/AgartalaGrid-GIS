@@ -19,6 +19,9 @@ from shapely.geometry import mapping, Point
 from shapely.ops import transform
 from shapely.wkb import loads
 
+from fastapi import Request, Response
+from fastapi.responses import JSONResponse
+
 VERSION = "0.1.0"
 
 MAX_LOCALITY_DIST_M = 1500
@@ -315,50 +318,66 @@ def live() -> dict[str, str]:
     return {"status": "alive"}
 
 
-@app.get("/health")
-def health() -> Any:
+
+@app.api_route("/health", methods=["GET", "HEAD"])
+def health(request: Request) -> Any:
+    status_code = 200
+
     if not _loaded:
-        return JSONResponse(
-            status_code=503,
-            content={
-                "status": "unhealthy",
-                "reason": _load_error or "not loaded",
-                "version": VERSION,
-            },
+        status_code = 503
+        content = {
+            "status": "unhealthy",
+            "reason": _load_error or "not loaded",
+            "version": VERSION,
+        }
+
+    else:
+        counts: dict[str, Any] = {
+            "agartala_boundary": (
+                int(len(_boundary_gdf))
+                if _boundary_gdf is not None else 0
+            ),
+        }
+
+        for cat in AMENITY_FILES:
+            gdf = _amenity_gdfs.get(cat)
+            counts[cat] = int(len(gdf)) if gdf is not None else 0
+
+        counts["h3_blocks"] = (
+            int(len(_blocks_df)) if _blocks_df is not None else 0
         )
 
-    counts: dict[str, Any] = {
-        "agartala_boundary": int(len(_boundary_gdf)) if _boundary_gdf is not None else 0,
-    }
-    for cat in AMENITY_FILES:
-        gdf = _amenity_gdfs.get(cat)
-        counts[cat] = int(len(gdf)) if gdf is not None else 0
-    counts["h3_blocks"] = int(len(_blocks_df)) if _blocks_df is not None else 0
+        boundary_info: dict[str, Any] = {
+            "name": _boundary_name,
+            "source": _boundary_source,
+            "area_km2": _boundary_area_km2,
+        }
 
-    boundary_info: dict[str, Any] = {
-        "name": _boundary_name,
-        "source": _boundary_source,
-        "area_km2": _boundary_area_km2,
-    }
-
-    if any(v == 0 for v in counts.values()):
-        return JSONResponse(
-            status_code=503,
-            content={
+        if any(v == 0 for v in counts.values()):
+            status_code = 503
+            content = {
                 "status": "unhealthy",
                 "reason": "empty dataset",
                 "counts": counts,
                 "boundary": boundary_info,
                 "version": VERSION,
-            },
-        )
+            }
+        else:
+            content = {
+                "status": "healthy",
+                "counts": counts,
+                "boundary": boundary_info,
+                "version": VERSION,
+            }
 
-    return {
-        "status": "healthy",
-        "counts": counts,
-        "boundary": boundary_info,
-        "version": VERSION,
-    }
+    # HEAD requests return headers without a response body.
+    if request.method == "HEAD":
+        return Response(status_code=status_code)
+
+    return JSONResponse(
+        status_code=status_code,
+        content=content,
+    )
 
 
 @app.get("/api/boundary")
