@@ -18,8 +18,6 @@ from fastapi.responses import JSONResponse, Response
 from shapely.geometry import mapping, Point
 from shapely.ops import transform
 from shapely.wkb import loads
-from pyproj import Transformer
-import geopandas as gpd
 
 VERSION = "0.1.0"
 
@@ -223,6 +221,16 @@ def _compute_nearest_names() -> None:
 def _startup() -> None:
     global _boundary_gdf, _boundary_area_km2, _boundary_name, _boundary_source, _amenity_gdfs, _blocks_df, _loaded, _load_error, _localities, _zone_polys
     try:
+        # Heavy/optional geospatial deps (not in requirements-api.txt); imported lazily.
+        try:
+            from pyproj import Transformer
+        except Exception:  # noqa: BLE001
+            Transformer = None
+        try:
+            import geopandas as gpd
+        except Exception:  # noqa: BLE001
+            gpd = None
+
         _boundary_gdf = pd.read_parquet(DATA_DIR / "agartala_boundary.parquet")
         if _boundary_gdf is not None and not _boundary_gdf.empty:
             first = _boundary_gdf.iloc[0]
@@ -232,9 +240,10 @@ def _startup() -> None:
             if geom_wkb is not None:
                 geom = loads(bytes(geom_wkb))
                 if geom is not None and not geom.is_empty:
-                    transformer = Transformer.from_crs("EPSG:4326", "EPSG:32646", always_xy=True)
-                    geom_utm = transform(transformer.transform, geom)
-                    _boundary_area_km2 = round(float(geom_utm.area) / 1e6, 3)
+                    if Transformer is not None:
+                        transformer = Transformer.from_crs("EPSG:4326", "EPSG:32646", always_xy=True)
+                        geom_utm = transform(transformer.transform, geom)
+                        _boundary_area_km2 = round(float(geom_utm.area) / 1e6, 3)
 
         # Load localities (optional; graceful if missing)
         localities_path = PROJECT_ROOT / "data" / "processed" / "localities.csv"
@@ -256,7 +265,7 @@ def _startup() -> None:
 
         # Load zone polygons from the traced boundary GeoJSON (4 original features)
         boundary_geojson = PROJECT_ROOT / "data" / "raw" / "agartala_boundary.geojson"
-        if boundary_geojson.exists():
+        if boundary_geojson.exists() and gpd is not None:
             zones_gdf = gpd.read_file(boundary_geojson)
             zones_gdf = zones_gdf[
                 zones_gdf.geometry.notna()

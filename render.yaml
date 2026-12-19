@@ -8,8 +8,6 @@
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: "3.11.11"
+        value: "3.13.5"
       - key: ALLOWED_ORIGINS
-        value: http://localhost:3000,https://your-vercel-app.vercel.app
-      - key: DATA_DIR
-        value: data/processed
+        sync: false
