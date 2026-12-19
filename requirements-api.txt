@@ -1,5 +1,0 @@
-fastapi==0.115.11
-uvicorn==0.57.0
-pandas==3.1.2
-pyarrow==26.0.1
-shapely==2.2.0

@@ -57,3 +57,4 @@ cache/
 .idea/
 .DS_Store
 Thumbs.db
+ frontend/.aistudio/
