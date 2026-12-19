@@ -54,7 +54,8 @@ AMENITY_FILES = {
 
 app = FastAPI(title="AgartalaGrid-GIS API", version=VERSION)
 
-allowed_origins = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000")
+_default_origins = "http://localhost:3000,https://agartala-walkability-gis.vercel.app"
+allowed_origins = os.environ.get("ALLOWED_ORIGINS", _default_origins)
 origins = [o.strip() for o in allowed_origins.split(",") if o.strip()]
 allowed_origin_regex = os.environ.get("ALLOWED_ORIGIN_REGEX")
 

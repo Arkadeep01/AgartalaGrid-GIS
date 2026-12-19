@@ -52,12 +52,23 @@ export default function App() {
       setState('loaded');
     } catch (err) {
       setState('error');
-      const msg = err instanceof Error ? err.message : 'Failed to load data';
-      setError(
-        msg.includes('timed out') || msg.includes('API 0')
-          ? 'The data server may be waking up (free tier). Please retry in a moment.'
-          : msg
-      );
+      const apiErr = err as { status?: number; isNetworkError?: boolean; message?: string };
+      const msg = apiErr.message ?? 'Failed to load data';
+      if (apiErr.isNetworkError) {
+        setError(
+          'Cannot reach the data server. It may be waking up (free tier) or the frontend backend URL is not configured. Please retry.'
+        );
+      } else if (apiErr.status === 404) {
+        setError('Backend endpoint not found. Please contact support.');
+      } else if (apiErr.status === 500) {
+        setError('Backend server error. Please retry in a moment.');
+      } else if (apiErr.status === 0 && (msg.includes('timed out') || msg.includes('Network/CORS'))) {
+        setError(
+          'The data server may be waking up (free tier). Please retry in a moment.'
+        );
+      } else {
+        setError(msg);
+      }
     }
   }, []);
 

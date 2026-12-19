@@ -4,14 +4,22 @@ import type {
   ApiH3Block,
 } from '../types/gis';
 
+// Production base URL must be set via VITE_API_BASE_URL (Vercel env var).
+// In local dev this is intentionally empty so Vite's dev-server proxy
+// (vite.config.ts) forwards /api, /live and /health to localhost:8000.
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
 function baseUrl(path: string): string {
-  return `${API_BASE}${path}`;
+  const url = `${API_BASE}${path}`;
+  if (!API_BASE && import.meta.env.PROD) {
+    // eslint-disable-next-line no-console
+    console.warn('[api] VITE_API_BASE_URL is not set; requests will go to a relative path and will fail on Vercel.');
+  }
+  return url;
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public readonly isNetworkError: boolean = false) {
     super(message);
     this.name = 'ApiError';
   }
@@ -27,6 +35,7 @@ async function fetchJson<T>(path: string, init?: RequestInit, timeoutMs = 20000)
     const res = await fetch(baseUrl(path), {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
+      credentials: 'omit',
       ...init,
     });
 
@@ -41,9 +50,11 @@ async function fetchJson<T>(path: string, init?: RequestInit, timeoutMs = 20000)
     clearTimeout(timeout);
     if (err instanceof ApiError) throw err;
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new ApiError(0, 'Request timed out');
+      throw new ApiError(0, 'Request timed out', true);
     }
-    throw new ApiError(0, err instanceof Error ? err.message : 'Unknown error');
+    const msg = err instanceof Error ? err.message : 'Unknown error';
+    // Network-level failures (CORS, DNS, refused connection) surface with status 0.
+    throw new ApiError(0, `Network/CORS error: ${msg}`, true);
   }
 }
 
